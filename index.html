@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>天体観測プランナー（手直し用）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edf1f6;
+        --surface: #ffffff;
+        --surface2: #f3f6fa;
+        --ink: #17263e;
+        --muted: #5a6b82;
+        --line: #d5dfea;
+        --accent: #b96e00;
+        --accent-ink: #8a5200;
+        --blue: #1f5fa8;
+        --sun: #f59e0b;
+        --sky-edge: #a9cbf0;
+        --sky-center: #e8f2fd;
+        --dome-line: rgba(23, 38, 62, 0.28);
+        --dome-text: #33507a;
+        --night-band: rgba(31, 95, 168, 0.10);
+        --good: #177245;
+        --good-bg: #e2f3e9;
+        --warn: #9a5a00;
+        --warn-bg: #fdf0da;
+        --bad: #7186a0;
+        --bad-bg: #e8edf3;
+        --pano-sky-top: #6ea3dd;
+        --pano-sky-horizon: #dcecf9;
+        --pano-ground: #93a583;
+        --pano-ground-far: #b3c1a2;
+        --pano-line: rgba(23, 38, 62, 0.35);
+        --pano-text: #24466e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a101d;
+          --surface: #121c2e;
+          --surface2: #0d1626;
+          --ink: #e9eff8;
+          --muted: #9db0c8;
+          --line: #263650;
+          --accent: #f0a832;
+          --accent-ink: #f5bc55;
+          --blue: #7db3ec;
+          --sky-edge: #0c1a30;
+          --sky-center: #1d3357;
+          --dome-line: rgba(233, 239, 248, 0.30);
+          --dome-text: #a9c6ea;
+          --night-band: rgba(125, 179, 236, 0.10);
+          --good: #4cc38a;
+          --good-bg: #143527;
+          --warn: #f0a832;
+          --warn-bg: #3a2c10;
+          --bad: #7186a0;
+          --bad-bg: #1b2940;
+          --pano-sky-top: #16294d;
+          --pano-sky-horizon: #3d5a85;
+          --pano-ground: #232f22;
+          --pano-ground-far: #2e3d2b;
+          --pano-line: rgba(233, 239, 248, 0.35);
+          --pano-text: #c3d7f2;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        line-height: 1.6;
+      }
+      h1, h2, p, dl, dd, dt { margin: 0; }
+      button, select, input { font: inherit; color: inherit; }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      header { padding: 8px 2px 18px; }
+      h1 { font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 900; letter-spacing: 0.02em; }
+      h1 .ver {
+        display: inline-block; vertical-align: middle; margin-left: 8px;
+        font-size: 0.78rem; font-weight: 700; color: var(--accent-ink);
+        border: 1.5px solid var(--accent); border-radius: 999px; padding: 2px 10px;
+      }
+      .lead { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      .card h2 { font-size: 1.05rem; font-weight: 900; margin-bottom: 12px; }
+      .card h2 .sub { font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-left: 6px; }
+
+      /* ---- controls ---- */
+      .ctl-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+      .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+      .field.grow { flex: 1 1 180px; }
+      .field input, .field select {
+        background: var(--surface2); border: 1px solid var(--line); border-radius: 9px;
+        padding: 6px 10px; font-weight: 500; color: var(--ink); width: 100%;
+      }
+      .field input[type="number"] { width: 118px; }
+      .field input[type="date"], .field input[type="time"] { width: 160px; }
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      button {
+        background: var(--surface2); border: 1px solid var(--line); border-radius: 9px;
+        padding: 6px 14px; font-weight: 700; cursor: pointer; min-width: 44px;
+      }
+      button:hover { border-color: var(--accent); }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { button.primary { color: #1a1206; } }
+      .slider-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 0.8rem; color: var(--muted); }
+      .slider-row input[type="range"] { flex: 1; min-height: 2.5rem; accent-color: var(--accent); }
+      .slider-now { font-weight: 900; color: var(--ink); font-size: 1rem; min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+      /* 時刻の直接入力欄：幅を固定して、入力・再生中も周りが動かないようにする。
+         塗りつぶしはせず、枠線で囲うだけで目立たせる */
+      input.slider-now {
+        width: 7.4em; min-width: 7.4em; flex: 0 0 auto;
+        background: transparent; border: 2px solid var(--accent); border-radius: 10px;
+        padding: 5px 4px; font-size: 1.12rem; font-variant-numeric: tabular-nums;
+      }
+      /* スライダーまわりのレイアウト：1段目に選択中の時刻（中央）、
+         2段目にスライダー全幅、3段目に時刻の目盛り */
+      .slider-main { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
+      .slider-now-wrap { order: 1; flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+      .slider-now-cap { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.08em; color: var(--accent-ink); line-height: 1.2; }
+      .slider-row .slider-main input[type="range"] { order: 4; flex: 1 1 100%; min-height: 2.75rem; }
+      /* スライダー下の目盛り：大きめ・太字・本文色にして読みやすくし、各時刻の上に目盛り線を付ける */
+      .slider-scale { order: 5; flex: 1 1 100%; display: flex; justify-content: space-between; padding: 2px 1px 0; font-size: 0.88rem; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .slider-scale span { position: relative; min-width: 2em; text-align: center; padding-top: 9px; }
+      .slider-scale span::before {
+        content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+        width: 2px; height: 6px; border-radius: 1px; background: var(--muted);
+      }
+      .slider-scale span:first-child { text-align: left; }
+      .slider-scale span:first-child::before { left: 1px; transform: none; }
+      .slider-scale span:last-child { text-align: right; }
+      .slider-scale span:last-child::before { left: auto; right: 1px; transform: none; }
+      input.slider-now:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      /* 各項目に複製した時刻バー */
+      .timebar { border-top: 1px solid var(--line); padding-top: 12px; flex-wrap: wrap; }
+      .timebar input[type="range"] { min-width: 130px; }
+      .timebar.solo { background: var(--warn-bg); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 10px 4px; margin-top: 14px; }
+      .tb-mode { font-size: 0.82rem; white-space: nowrap; }
+      .timebar.solo .tb-mode { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .timebar.solo .tb-mode { color: #1a1206; } }
+      .tb-state { font-size: 0.78rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+      .timebar.solo .tb-state { color: var(--accent-ink); }
+      .note { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+      #geoMsg { color: var(--accent-ink); font-weight: 700; }
+
+      /* ---- layout ---- */
+      /* 項目は1つの並び替え可能なコンテナにまとめ、並び順はJSが order で制御する。
+         広い画面では「空の図」と「太陽」が横並びになり得る（隣り合っているとき） */
+      #sections { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+      #sections > .card { margin-bottom: 0; flex: 1 1 100%; min-width: 0; }
+      #sections > .card[hidden] { display: none; }
+      @media (min-width: 880px) {
+        #sections > [data-sec="dome"], #sections > [data-sec="sun"] { flex: 1 1 400px; }
+      }
+
+      /* ---- 並べ替えタブ（普段はタブだけ表示し、押すと並べ替えパネルが開く） ---- */
+      .sort-shell { margin-bottom: 16px; }
+      .sort-tab {
+        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 13px 18px; font-weight: 900; font-size: 1.05rem; text-align: left;
+      }
+      .sort-tab:hover { border-color: var(--accent); }
+      .sort-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .sort-shell.open .sort-tab { border-radius: 14px 14px 0 0; border-bottom: none; }
+      .sort-tab-chevron {
+        flex: 0 0 auto; width: 0; height: 0;
+        border-left: 7px solid var(--muted);
+        border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+        transition: transform 0.18s ease;
+      }
+      .sort-shell.open .sort-tab-chevron { transform: rotate(90deg); }
+      .sort-panel { border-radius: 0 0 14px 14px; margin-bottom: 0; }
+      .sort-panel[hidden] { display: none; }
+      @media (prefers-reduced-motion: reduce) { .sort-tab-chevron { transition: none; } }
+
+      /* ---- 項目の並び替え・表示切り替えの操作（並べ替えパネル内） ---- */
+      .layout-hint { font-size: 0.82rem; color: var(--muted); margin: 0 0 4px; }
+      .layout-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; position: relative; }
+      .layout-row {
+        display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-top: 1px solid var(--line);
+        background: var(--surface); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+        touch-action: none; cursor: grab;
+      }
+      .layout-row:first-child { border-top: none; }
+      .layout-row.pressing { background: var(--surface2); }
+      .layout-row.dragging {
+        background: var(--surface); border-radius: 10px; cursor: grabbing; z-index: 5;
+        box-shadow: 0 10px 24px rgba(10, 20, 40, 0.22); border-top-color: transparent;
+      }
+      .layout-handle {
+        flex: 0 0 auto; color: var(--muted); font-size: 1rem; line-height: 1; padding: 6px 4px;
+        border-radius: 6px; letter-spacing: -0.18em;
+      }
+      .layout-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .layout-name { font-weight: 700; font-size: 0.92rem; flex: 1 1 auto; }
+      .layout-row.off .layout-name { color: var(--muted); }
+      .layout-row button { padding: 4px 10px; font-size: 0.82rem; white-space: nowrap; touch-action: manipulation; }
+      .layout-vis[aria-pressed="false"] { color: var(--muted); }
+
+      /* ---- sky dome ---- */
+      #dome { width: 100%; height: auto; display: block; }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+      .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: baseline; }
+      .dome-expl { font-size: 0.88rem; color: var(--muted); margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+      .dome-expl p + p { margin-top: 6px; }
+      .dome-expl strong { color: var(--ink); }
+
+      /* ---- 折りたためる説明文（details / summary） ----
+         長い説明文は最初は閉じておき、見出し行をタップすると開く。
+         開閉はブラウザ標準の details が担うのでスクリプトは不要 */
+      details.fold { margin-top: 10px; }
+      details.fold > summary {
+        cursor: pointer; list-style: none;
+        display: flex; align-items: center; gap: 8px;
+        font-size: 0.85rem; font-weight: 700; color: var(--ink);
+        text-decoration: underline; text-underline-offset: 4px;
+        text-decoration-thickness: 1px; text-decoration-color: currentColor;
+        padding: 4px 2px; border-radius: 8px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      details.fold > summary::-webkit-details-marker { display: none; }
+      details.fold > summary::before {
+        content: ""; flex: 0 0 auto; width: 0; height: 0;
+        border-left: 7px solid var(--ink);
+        border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+        transition: transform 0.18s ease;
+      }
+      details.fold[open] > summary::before { transform: rotate(90deg); }
+      details.fold > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+      details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      details.fold .fold-body { padding: 2px 2px 4px; }
+      details.fold .fold-body .note { margin-top: 4px; }
+      details.dome-expl.fold { margin-top: 12px; }
+      details.dome-expl .fold-body { font-size: 0.88rem; }
+      @media (prefers-reduced-motion: reduce) { details.fold > summary::before { transition: none; } }
+
+      /* ---- sun panel ---- */
+      .state-chip {
+        display: inline-block; font-weight: 900; font-size: 0.85rem;
+        border-radius: 999px; padding: 3px 12px; margin-bottom: 10px;
+        background: var(--warn-bg); color: var(--warn);
+      }
+      .state-chip.day { background: var(--good-bg); color: var(--good); }
+      .state-chip.night { background: var(--bad-bg); color: var(--bad); }
+      .big-nums { display: flex; gap: 24px; flex-wrap: wrap; }
+      .big-nums > div { flex: 0 0 auto; }
+      /* 度数の桁数が変わっても幅が変わらないよう、数値欄は固定幅にする */
+      .big-nums .num { font-size: 2rem; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; width: 4.4em; }
+      .big-nums .lbl { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+      .sun-dir { margin-top: 12px; font-size: 0.98rem; min-height: 3.2em; }
+      /* 説明文中の方角名（1〜3文字で長さが変わる）を固定幅にして、文の折り返しが揺れないようにする */
+      .sun-dir strong { color: var(--accent-ink); display: inline-block; min-width: 3.1em; text-align: center; }
+      .sun-flex { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 14px; }
+      .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 0.95rem; flex: 1 1 220px; }
+      .facts dt { color: var(--muted); font-weight: 700; }
+      .facts dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+      #compass { flex: 0 0 auto; display: block; margin: 0 auto; }
+      .compass-box { flex: 0 0 auto; }
+      .compass-cap { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 4px; }
+
+      /* ---- objects ---- */
+      .moon-summary { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.95rem; margin-bottom: 14px; }
+      /* 数値の桁数が変わっても幅が変わらないよう固定幅寄せにする */
+      .moon-summary b { font-variant-numeric: tabular-nums; display: inline-block; min-width: 2.9em; text-align: center; }
+      .moon-summary > span:first-child b { min-width: 0; text-align: left; }
+      .obj-list { display: flex; flex-direction: column; }
+      .obj-row {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        padding: 10px 2px; border-top: 1px solid var(--line);
+      }
+      .obj-row:first-child { border-top: none; }
+      .obj-name { font-weight: 900; min-width: 4.2em; font-size: 1rem; }
+      .obj-vals { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; flex: 1 1 220px; }
+      .obj-vals b { color: var(--ink); }
+      /* 高度・方位の度数表示を固定幅にし、桁数の変化でバッジや文章が左右に揺れないようにする */
+      .obj-vals b.d-alt { display: inline-block; width: 3.9em; text-align: right; }
+      .obj-vals b.d-az { display: inline-block; width: 6.6em; text-align: right; }
+      .obj-vals b.d-best { display: inline-block; min-width: 2.2em; text-align: right; }
+      .badge { font-size: 0.78rem; font-weight: 900; border-radius: 999px; padding: 3px 11px; white-space: nowrap; }
+      .badge.good { background: var(--good-bg); color: var(--good); }
+      .badge.warn { background: var(--warn-bg); color: var(--warn); }
+      .badge.bad { background: var(--bad-bg); color: var(--bad); }
+
+      #pathChart { width: 100%; height: auto; display: block; }
+      footer .note { margin-top: 2px; }
+
+      /* ---- panorama (person view) ---- */
+      /* iPad等の横長画面で横いっぱいに広がると縦も伸びて時刻バーが画面外に
+         追いやられるため、眺めの幅は上限を設けて中央寄せにする。
+         下のスライダーと同時に画面へ収まる高さに抑える */
+      .pano-viewport {
+        position: relative; overflow: hidden; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--pano-sky-horizon);
+        cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+        max-width: 620px; margin: 0 auto;
+      }
+      .pano-viewport.dragging { cursor: grabbing; }
+      .pano-viewport:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      #panoSvg { display: block; width: 100%; height: auto; pointer-events: none; }
+      .pano-person {
+        position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
+        width: 30px; height: auto; pointer-events: none; opacity: 0.9;
+        filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+      }
+      .pano-center-mark {
+        position: absolute; left: 50%; top: 0; bottom: 0; width: 0;
+        border-left: 1px dashed rgba(255,255,255,0.55); pointer-events: none;
+      }
+      .pano-hud {
+        position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+        background: rgba(10, 18, 32, 0.62); color: #f2f6fc;
+        font-size: 0.8rem; font-weight: 700; border-radius: 999px; padding: 2px 14px;
+        pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums;
+        width: 10.5em; box-sizing: border-box; text-align: center;
+      }
+      .pano-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px auto 0; max-width: 620px; }
+      .pano-controls .spacer { flex: 1; }
+      .pano-controls button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .pano-controls button[aria-pressed="true"] { color: #1a1206; } }
+      /* 地上からの眺めの時刻バーも眺めと同じ幅にそろえ、視線の移動を少なくする */
+      .timebar[data-section="pano"] { max-width: 620px; margin-left: auto; margin-right: auto; }
+      /* 方角名と度数で文字数が変わっても、後ろの説明文が動かないよう固定幅にする */
+      .pano-now { display: inline-block; width: 9.5em; text-align: center; font-weight: 900; font-variant-numeric: tabular-nums; }
+      .pano-hint { font-size: 0.82rem; color: var(--muted); }
+
+      /* 再生中に文字数・行数が変わっても高さが揺れないための予約 */
+      .tb-play { min-width: 8em; }
+      @media (max-width: 1100px) { .moon-summary { min-height: 3.2em; } }
+      @media (max-width: 640px) {
+        .sun-dir { min-height: 4.8em; }
+        .moon-summary { min-height: 4.8em; }
+        .obj-vals { min-height: 4.8em; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1>天体観測プランナー<span class="ver">手直し用</span></h1>
+        <p class="lead">場所と日時を選ぶと、その時刻の太陽・月・惑星が空のどこにあるかを計算して表示します。太陽の軌跡と、日差しが差してくる方角も分かります。</p>
+      </header>
+
+      <section class="card" aria-label="条件設定">
+        <div class="ctl-grid">
+          <label class="field grow">場所
+            <select id="preset">
+              <option value="35.1815,136.9066" selected>名古屋市</option>
+              <option value="35.0117,136.9642">大府市</option>
+              <option value="35.6762,139.6503">東京都</option>
+              <option value="34.6937,135.5023">大阪市</option>
+              <option value="43.0618,141.3545">札幌市</option>
+              <option value="33.5904,130.4017">福岡市</option>
+              <option value="26.2124,127.6809">那覇市</option>
+              <option value="custom">（緯度・経度を直接入力）</option>
+            </select>
+          </label>
+          <label class="field">緯度
+            <input id="lat" type="number" step="0.0001" min="-90" max="90" value="35.1815" />
+          </label>
+          <label class="field">経度
+            <input id="lon" type="number" step="0.0001" min="-180" max="180" value="136.9066" />
+          </label>
+          <div class="field">現在地
+            <div class="btn-row"><button id="geoBtn" type="button">現在地を取得</button></div>
+          </div>
+          <label class="field">日付
+            <input id="date" type="date" />
+          </label>
+          <label class="field">時刻
+            <input id="time" type="time" />
+          </label>
+          <div class="field">操作
+            <div class="btn-row">
+              <button id="nowBtn" type="button">現在時刻に戻す</button>
+            </div>
+          </div>
+        </div>
+        <details class="fold">
+          <summary>時刻の変え方と「連動／独立」のしくみ</summary>
+          <div class="fold-body">
+            <p class="note">時刻は上の「時刻」欄で変えられます。各項目の下にある時刻バーでも変えられます（連動中は全体の時刻が変わります）。各項目の時刻バーには「全体と連動中／この項目だけ独立」の切り替えボタンがあります。独立にすると、その項目だけ別の時刻で見られます（場所と日付は全体で共通です）。連動に戻すと全体の時刻にそろいます。</p>
+          </div>
+        </details>
+        <p id="geoMsg" class="note" hidden></p>
+      </section>
+
+      <section class="sort-shell" id="sortShell" aria-label="項目の並べ替えと表示切り替え">
+        <button type="button" class="sort-tab" id="sortTab" aria-expanded="false" aria-controls="sortPanel">
+          <span>並べ替え</span>
+          <span class="sort-tab-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="card sort-panel" id="sortPanel" hidden>
+          <p class="layout-hint">項目の行を長押しして、そのまま上下にドラッグすると並べ替えできます。「非表示／表示」で表示・非表示を切り替えます。</p>
+          <ul class="layout-list" id="layoutList"></ul>
+        </div>
+      </section>
+
+      <div id="sections">
+        <section class="card" aria-label="空の図" data-sec="dome">
+          <h2>空の図<span class="sub">中心が天頂、外周が地平線</span></h2>
+          <svg id="dome" viewBox="0 0 400 400" role="img" aria-label="天球図">
+            <defs>
+              <radialGradient id="skyGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--sky-center)" />
+                <stop offset="100%" stop-color="var(--sky-edge)" />
+              </radialGradient>
+            </defs>
+            <circle cx="200" cy="200" r="180" fill="url(#skyGrad)" stroke="var(--dome-line)" />
+            <circle cx="200" cy="200" r="120" fill="none" stroke="var(--dome-line)" stroke-dasharray="3 4" />
+            <circle cx="200" cy="200" r="60" fill="none" stroke="var(--dome-line)" stroke-dasharray="3 4" />
+            <g stroke="var(--dome-line)" stroke-dasharray="3 4">
+              <line x1="200" y1="20" x2="200" y2="380" />
+              <line x1="20" y1="200" x2="380" y2="200" />
+              <line x1="73" y1="73" x2="327" y2="327" />
+              <line x1="327" y1="73" x2="73" y2="327" />
+            </g>
+            <g fill="var(--dome-text)" font-size="15" font-weight="700" text-anchor="middle">
+              <text x="200" y="16">北</text>
+              <text x="200" y="398">南</text>
+              <text x="388" y="205">東</text>
+              <text x="12" y="205">西</text>
+            </g>
+            <g font-size="10.5" fill="var(--dome-text)" text-anchor="middle">
+              <text x="200" y="86">高度60°</text>
+              <text x="200" y="146">高度30°</text>
+            </g>
+            <g id="domeDyn"></g>
+          </svg>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--sun)"></span>太陽（太線は1日の軌跡）</span>
+            <span><span class="dot" style="background:#c8ccd4;border:1px solid var(--muted)"></span>月</span>
+            <span><span class="dot" style="background:var(--blue)"></span>惑星</span>
+            <span>地平線より下の天体は半透明で表示</span>
+          </div>
+          <details class="dome-expl fold">
+            <summary>この図の見方（天頂・地平線・東西が逆になる理由）</summary>
+            <div class="fold-body">
+              <p><strong>この図の見方：</strong>宇宙から眺めた図ではなく、<strong>設定した場所に立って空を見上げた眺めを、平らな円に広げたもの</strong>です。あなたは円の真下の中心に立っているイメージで、頭上の空のドームを内側から見ています。</p>
+              <p><strong>中心は天頂</strong>——その場所での「頭の真上」（高度90°）です。中心に近い天体ほど空の高いところにあり、<strong>ふちに近づくほど低く</strong>なります。ふちは周囲360°の地平線（高度0°）です。</p>
+              <p><strong>天頂は場所によって変わります。</strong>真上という点自体はどこにいてもありますが、緯度が変わると天頂を通る星や、太陽がどこまで高く昇るかが変わるため、円の中身は場所ごとに全部変わります。たとえば日本では太陽は真上まで来ませんが、熱帯では年に2回ほど天頂を通ります。</p>
+              <p>ドームを内側から見上げている図なので、地図とは<strong>東西が反対</strong>に見えます（星座早見盤と同じ）。全天を一度に見渡せる代わりに、ふちに近いほど形がゆがみます。実際の見え方を確認したいときは「地上からの眺め」をどうぞ。</p>
+            </div>
+          </details>
+          <div class="slider-row timebar" data-section="dome">
+            <button type="button" class="tb-play">▶ 1日を再生</button>
+            <button type="button" class="tb-mode" aria-pressed="false" title="全体の時刻と連動するか、この項目だけ別の時刻にするか切り替えます">全体と連動中</button>
+            <span class="tb-state">全体と同じ時刻</span>
+            <div class="slider-main"><input type="range" class="tb-slider" min="0" max="1439" step="1" value="720" aria-label="時刻スライダー（空の図）" /><div class="slider-scale" aria-hidden="true"><span>0時</span><span>3時</span><span>6時</span><span>9時</span><span>12時</span><span>15時</span><span>18時</span><span>21時</span><span>24時</span></div><label class="slider-now-wrap"><span class="slider-now-cap">選択中の時刻</span><input type="time" class="slider-now tb-now" value="12:00" step="60" aria-label="時刻を直接入力（空の図）" title="時刻を直接入力できます" /></label></div>
+          </div>
+        </section>
+
+        <section class="card" aria-label="太陽の情報" data-sec="sun">
+          <h2>太陽</h2>
+          <span class="state-chip" id="sunState">―</span>
+          <div class="big-nums">
+            <div><div class="lbl">高度</div><div class="num" id="sunAlt">―</div></div>
+            <div><div class="lbl">方位角（北=0°）</div><div class="num" id="sunAz">―</div></div>
+            <div><div class="lbl">方角</div><div class="num" id="sunDir">―</div></div>
+          </div>
+          <p class="sun-dir" id="sunDirText"></p>
+          <div class="sun-flex">
+            <dl class="facts">
+              <dt>日の出</dt><dd id="sunrise">―</dd>
+              <dt>南中</dt><dd id="culm">―</dd>
+              <dt>日の入り</dt><dd id="sunset">―</dd>
+              <dt>昼の長さ</dt><dd id="dayLen">―</dd>
+            </dl>
+            <div class="compass-box">
+            <svg id="compass" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="日差しと影の向き">
+              <circle cx="64" cy="64" r="58" fill="var(--surface2)" stroke="var(--line)" />
+              <g fill="var(--muted)" font-size="11" font-weight="700" text-anchor="middle">
+                <text x="64" y="16">北</text>
+                <text x="64" y="122">南</text>
+                <text x="116" y="68">東</text>
+                <text x="12" y="68">西</text>
+              </g>
+              <g id="compassArrows">
+                <line id="shadowArrow" x1="64" y1="64" x2="64" y2="112" stroke="var(--muted)" stroke-width="3" stroke-dasharray="4 3" />
+                <line id="sunArrow" x1="64" y1="14" x2="64" y2="56" stroke="var(--sun)" stroke-width="4" />
+                <polygon id="sunArrowHead" points="58,50 70,50 64,62" fill="var(--sun)" />
+              </g>
+              <circle cx="64" cy="64" r="4" fill="var(--ink)" />
+            </svg>
+            <p class="compass-cap">橙の矢印：日差しの向き<br />破線：影が伸びる向き</p>
+            </div>
+          </div>
+          <div class="slider-row timebar" data-section="sun">
+            <button type="button" class="tb-play">▶ 1日を再生</button>
+            <button type="button" class="tb-mode" aria-pressed="false" title="全体の時刻と連動するか、この項目だけ別の時刻にするか切り替えます">全体と連動中</button>
+            <span class="tb-state">全体と同じ時刻</span>
+            <div class="slider-main"><input type="range" class="tb-slider" min="0" max="1439" step="1" value="720" aria-label="時刻スライダー（太陽）" /><div class="slider-scale" aria-hidden="true"><span>0時</span><span>3時</span><span>6時</span><span>9時</span><span>12時</span><span>15時</span><span>18時</span><span>21時</span><span>24時</span></div><label class="slider-now-wrap"><span class="slider-now-cap">選択中の時刻</span><input type="time" class="slider-now tb-now" value="12:00" step="60" aria-label="時刻を直接入力（太陽）" title="時刻を直接入力できます" /></label></div>
+          </div>
+        </section>
+      <section class="card" aria-label="地上から見た360度ビュー" data-sec="pano">
+        <h2>地上からの眺め<span class="sub">地面に立つ人の目線・360°パノラマ</span></h2>
+        <div class="pano-viewport" id="panoViewport" tabindex="0" role="application"
+             aria-label="360度パノラマビュー。左右にドラッグ、または左右キーで見回せます">
+          <svg id="panoSvg" viewBox="330 0 420 300" preserveAspectRatio="none" role="img" aria-label="地平線と空のパノラマ">
+            <defs>
+              <linearGradient id="panoSkyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--pano-sky-top)" />
+                <stop offset="100%" stop-color="var(--pano-sky-horizon)" />
+              </linearGradient>
+            </defs>
+            <rect x="-1080" y="0" width="3240" height="202" fill="url(#panoSkyGrad)" />
+            <rect id="panoNight" x="-1080" y="0" width="3240" height="202" fill="#0a142e" opacity="0" />
+            <g id="panoTraj"></g>
+            <g id="panoMarkers"></g>
+            <rect x="-1080" y="214" width="3240" height="86" fill="var(--pano-ground)" />
+            <rect x="-1080" y="202" width="3240" height="12" fill="var(--pano-ground-far)" />
+            <line x1="-1080" y1="202" x2="2160" y2="202" stroke="var(--pano-line)" stroke-width="1.5" />
+            <g id="panoLabels"></g>
+          </svg>
+          <div class="pano-center-mark"></div>
+          <div class="pano-hud" id="panoHud">南（180°）</div>
+          <svg class="pano-person" viewBox="0 0 24 40" aria-hidden="true">
+            <circle cx="12" cy="5" r="4" fill="#101c2e" />
+            <path d="M12 10 L12 24 M12 13 L5 19 M12 13 L19 19 M12 24 L6 37 M12 24 L18 37" stroke="#101c2e" stroke-width="3" stroke-linecap="round" fill="none" />
+          </svg>
+        </div>
+        <div class="pano-controls">
+          <button type="button" data-az="0">北を向く</button>
+          <button type="button" data-az="90">東を向く</button>
+          <button type="button" data-az="180">南を向く</button>
+          <button type="button" data-az="270">西を向く</button>
+          <span class="spacer"></span>
+          <button type="button" id="panoSunBtn" aria-pressed="false" title="押すと太陽を追尾します。再生中も太陽が視界の中央に来続けます">太陽の方向を向く</button>
+        </div>
+        <p class="note">いま見ている方角：<span class="pano-now" id="panoNow">南（180°）</span></p>
+        <details class="fold">
+          <summary>操作のしかたと表示の見方</summary>
+          <div class="fold-body">
+            <p class="note">図を左右にドラッグ（スマホはスワイプ）すると360°見回せます。キーボードの ← → でも回せます。中央の破線が視線の中心、下の人影が立っている位置です。太陽の太線はその日の太陽の通り道、地平線より下の天体は地面の下に薄く表示されます。「太陽の方向を向く」を押すと追尾が始まり、再生中も太陽が中央に来続けます（もう一度押すか、ドラッグ・方角ボタンで解除）。</p>
+          </div>
+        </details>
+        <div class="slider-row timebar" data-section="pano">
+          <button type="button" class="tb-play">▶ 1日を再生</button>
+          <button type="button" class="tb-mode" aria-pressed="false" title="全体の時刻と連動するか、この項目だけ別の時刻にするか切り替えます">全体と連動中</button>
+          <span class="tb-state">全体と同じ時刻</span>
+          <div class="slider-main"><input type="range" class="tb-slider" min="0" max="1439" step="1" value="720" aria-label="時刻スライダー（地上からの眺め）" /><div class="slider-scale" aria-hidden="true"><span>0時</span><span>3時</span><span>6時</span><span>9時</span><span>12時</span><span>15時</span><span>18時</span><span>21時</span><span>24時</span></div><label class="slider-now-wrap"><span class="slider-now-cap">選択中の時刻</span><input type="time" class="slider-now tb-now" value="12:00" step="60" aria-label="時刻を直接入力（地上からの眺め）" title="時刻を直接入力できます" /></label></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="太陽の軌跡グラフ" data-sec="path">
+        <h2>太陽の軌跡<span class="sub">その日の高度の変化（縦線が選択中の時刻）</span></h2>
+        <svg id="pathChart" viewBox="0 0 640 250" role="img" aria-label="太陽高度の1日グラフ"></svg>
+        <div class="slider-row timebar" data-section="path">
+          <button type="button" class="tb-play">▶ 1日を再生</button>
+          <button type="button" class="tb-mode" aria-pressed="false" title="全体の時刻と連動するか、この項目だけ別の時刻にするか切り替えます">全体と連動中</button>
+          <span class="tb-state">全体と同じ時刻</span>
+          <div class="slider-main"><input type="range" class="tb-slider" min="0" max="1439" step="1" value="720" aria-label="時刻スライダー（太陽の軌跡）" /><div class="slider-scale" aria-hidden="true"><span>0時</span><span>3時</span><span>6時</span><span>9時</span><span>12時</span><span>15時</span><span>18時</span><span>21時</span><span>24時</span></div><label class="slider-now-wrap"><span class="slider-now-cap">選択中の時刻</span><input type="time" class="slider-now tb-now" value="12:00" step="60" aria-label="時刻を直接入力（太陽の軌跡）" title="時刻を直接入力できます" /></label></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="月と惑星" data-sec="moon">
+        <h2>月と惑星</h2>
+        <div class="moon-summary" id="moonSummary"></div>
+        <div class="obj-list" id="objList"></div>
+        <details class="fold">
+          <summary>「見頃」と状態バッジの意味</summary>
+          <div class="fold-body">
+            <p class="note">「見頃」は今夜（日の入り〜翌朝の日の出）のあいだで、その天体が最も高く昇る時刻と高度です。状態バッジは選択中の時刻での見え方です。</p>
+          </div>
+        </details>
+        <div class="slider-row timebar" data-section="moon">
+          <button type="button" class="tb-play">▶ 1日を再生</button>
+          <button type="button" class="tb-mode" aria-pressed="false" title="全体の時刻と連動するか、この項目だけ別の時刻にするか切り替えます">全体と連動中</button>
+          <span class="tb-state">全体と同じ時刻</span>
+          <div class="slider-main"><input type="range" class="tb-slider" min="0" max="1439" step="1" value="720" aria-label="時刻スライダー（月と惑星）" /><div class="slider-scale" aria-hidden="true"><span>0時</span><span>3時</span><span>6時</span><span>9時</span><span>12時</span><span>15時</span><span>18時</span><span>21時</span><span>24時</span></div><label class="slider-now-wrap"><span class="slider-now-cap">選択中の時刻</span><input type="time" class="slider-now tb-now" value="12:00" step="60" aria-label="時刻を直接入力（月と惑星）" title="時刻を直接入力できます" /></label></div>
+        </div>
+      </section>
+      </div>
+
+      <footer>
+        <details class="fold">
+          <summary>このアプリについて（計算方法・今後の予定）</summary>
+          <div class="fold-body">
+            <p class="note">試作 v0 をもとにした手直し用コピー（元の試作 v0 は記録としてそのまま残してあります）。太陽・月・水星〜土星の位置を概算式で計算しています。今後の予定：計算値と国立天文台などの公表値との照合（評価）、流星群とISS通過予報の追加。時刻は日本標準時（JST）で表示しています。</p>
+          </div>
+        </details>
+      </footer>
+    </main>
+
+    <script>
+    "use strict";
+    var RAD = Math.PI / 180, DEG = 180 / Math.PI;
+    function norm360(x) { x = x % 360; return x < 0 ? x + 360 : x; }
+    function julian(date) { return date.getTime() / 86400000 + 2440587.5; }
+    function $(id) { return document.getElementById(id); }
+
+    /* ---------- 太陽（Schlyter の概算式） ---------- */
+    function sunData(date) {
+      var d = julian(date) - 2451543.5;
+      var w = 282.9404 + 4.70935e-5 * d;
+      var e = 0.016709 - 1.151e-9 * d;
+      var M = norm360(356.0470 + 0.9856002585 * d);
+      var ecl = 23.4393 - 3.563e-7 * d;
+      var E = M + e * DEG * Math.sin(M * RAD) * (1 + e * Math.cos(M * RAD));
+      var xv = Math.cos(E * RAD) - e;
+      var yv = Math.sin(E * RAD) * Math.sqrt(1 - e * e);
+      var v = Math.atan2(yv, xv) * DEG;
+      var r = Math.hypot(xv, yv);
+      var lon = norm360(v + w);
+      var xs = r * Math.cos(lon * RAD), ys = r * Math.sin(lon * RAD);
+      var xe = xs, ye = ys * Math.cos(ecl * RAD), ze = ys * Math.sin(ecl * RAD);
+      return {
+        lon: lon, M: M, r: r, xs: xs, ys: ys,
+        ra: norm360(Math.atan2(ye, xe) * DEG) / 15,
+        dec: Math.atan2(ze, Math.hypot(xe, ye)) * DEG
+      };
+    }
+
+    /* ---------- 月（主要摂動項つき概算式） ---------- */
+    function moonData(date) {
+      var d = julian(date) - 2451543.5;
+      var N = norm360(125.1228 - 0.0529538083 * d);
+      var inc = 5.1454;
+      var w = norm360(318.0634 + 0.1643573223 * d);
+      var a = 60.2666, e = 0.054900;
+      var M = norm360(115.3654 + 13.0649929509 * d);
+      var E = kepler(M, e);
+      var xv = a * (Math.cos(E * RAD) - e);
+      var yv = a * (Math.sqrt(1 - e * e) * Math.sin(E * RAD));
+      var v = Math.atan2(yv, xv) * DEG;
+      var r = Math.hypot(xv, yv);
+      var xh = r * (Math.cos(N * RAD) * Math.cos((v + w) * RAD) - Math.sin(N * RAD) * Math.sin((v + w) * RAD) * Math.cos(inc * RAD));
+      var yh = r * (Math.sin(N * RAD) * Math.cos((v + w) * RAD) + Math.cos(N * RAD) * Math.sin((v + w) * RAD) * Math.cos(inc * RAD));
+      var zh = r * (Math.sin((v + w) * RAD) * Math.sin(inc * RAD));
+      var lon = norm360(Math.atan2(yh, xh) * DEG);
+      var lat = Math.atan2(zh, Math.hypot(xh, yh)) * DEG;
+      var sun = sunData(date);
+      var Ms = sun.M;
+      var Lm = norm360(N + w + M);
+      var Ls = norm360(Ms + 282.9404);
+      var D = norm360(Lm - Ls), F = norm360(Lm - N);
+      var s = Math.sin, Mm = M;
+      lon += -1.274 * s((Mm - 2 * D) * RAD) + 0.658 * s(2 * D * RAD) - 0.186 * s(Ms * RAD)
+           - 0.059 * s((2 * Mm - 2 * D) * RAD) - 0.057 * s((Mm - 2 * D + Ms) * RAD)
+           + 0.053 * s((Mm + 2 * D) * RAD) + 0.046 * s((2 * D - Ms) * RAD)
+           + 0.041 * s((Mm - Ms) * RAD) - 0.035 * s(D * RAD) - 0.031 * s((Mm + Ms) * RAD)
+           - 0.015 * s((2 * F - 2 * D) * RAD) + 0.011 * s((Mm - 4 * D) * RAD);
+      lat += -0.173 * s((F - 2 * D) * RAD) - 0.055 * s((Mm - F - 2 * D) * RAD)
+           - 0.046 * s((Mm + F - 2 * D) * RAD) + 0.033 * s((F + 2 * D) * RAD)
+           + 0.017 * s((2 * Mm + F) * RAD);
+      lon = norm360(lon);
+      var ecl = 23.4393 - 3.563e-7 * d;
+      var x = r * Math.cos(lon * RAD) * Math.cos(lat * RAD);
+      var y = r * Math.sin(lon * RAD) * Math.cos(lat * RAD);
+      var z = r * Math.sin(lat * RAD);
+      var ye = y * Math.cos(ecl * RAD) - z * Math.sin(ecl * RAD);
+      var ze = y * Math.sin(ecl * RAD) + z * Math.cos(ecl * RAD);
+      var elong = norm360(lon - sun.lon);
+      var illum = (1 - Math.cos(elong * RAD)) / 2;
+      var age = (julian(date) - 2451550.1) % 29.53058867;
+      if (age < 0) age += 29.53058867;
+      return {
+        ra: norm360(Math.atan2(ye, x) * DEG) / 15,
+        dec: Math.atan2(ze, Math.hypot(x, ye)) * DEG,
+        illum: illum, age: age, elong: elong
+      };
+    }
+
+    function kepler(M, e) {
+      var E = M + e * DEG * Math.sin(M * RAD) * (1 + e * Math.cos(M * RAD));
+      for (var k = 0; k < 4; k++) {
+        E = E - (E - e * DEG * Math.sin(E * RAD) - M) / (1 - e * Math.cos(E * RAD));
+      }
+      return E;
+    }
+
+    /* ---------- 惑星（ケプラー要素・Schlyter） ---------- */
+    var PLANETS = [
+      { name: "水星", N: [48.3313, 3.24587e-5], i: [7.0047, 5.00e-8], w: [29.1241, 1.01444e-5], a: [0.387098, 0], e: [0.205635, 5.59e-10], M: [168.6562, 4.0923344368] },
+      { name: "金星", N: [76.6799, 2.46590e-5], i: [3.3946, 2.75e-8], w: [54.8910, 1.38374e-5], a: [0.723330, 0], e: [0.006773, -1.302e-9], M: [48.0052, 1.6021302244] },
+      { name: "火星", N: [49.5574, 2.11081e-5], i: [1.8497, -1.78e-8], w: [286.5016, 2.92961e-5], a: [1.523688, 0], e: [0.093405, 2.516e-9], M: [18.6021, 0.5240207766] },
+      { name: "木星", N: [100.4542, 2.76854e-5], i: [1.3030, -1.557e-7], w: [273.8777, 1.64505e-5], a: [5.20256, 0], e: [0.048498, 4.469e-9], M: [19.8950, 0.0830853001] },
+      { name: "土星", N: [113.6634, 2.38980e-5], i: [2.4886, -1.081e-7], w: [339.3939, 2.97661e-5], a: [9.55475, 0], e: [0.055546, -9.499e-9], M: [316.9670, 0.0334442282] }
+    ];
+    function planetData(el, date) {
+      var d = julian(date) - 2451543.5;
+      function v(pair) { return pair[0] + pair[1] * d; }
+      var N = v(el.N), inc = v(el.i), w = v(el.w), a = v(el.a), e = v(el.e);
+      var M = norm360(v(el.M));
+      var E = kepler(M, e);
+      var xv = a * (Math.cos(E * RAD) - e);
+      var yv = a * (Math.sqrt(1 - e * e) * Math.sin(E * RAD));
+      var vv = Math.atan2(yv, xv) * DEG;
+      var r = Math.hypot(xv, yv);
+      var xh = r * (Math.cos(N * RAD) * Math.cos((vv + w) * RAD) - Math.sin(N * RAD) * Math.sin((vv + w) * RAD) * Math.cos(inc * RAD));
+      var yh = r * (Math.sin(N * RAD) * Math.cos((vv + w) * RAD) + Math.cos(N * RAD) * Math.sin((vv + w) * RAD) * Math.cos(inc * RAD));
+      var zh = r * (Math.sin((vv + w) * RAD) * Math.sin(inc * RAD));
+      var sun = sunData(date);
+      var xg = xh + sun.xs, yg = yh + sun.ys, zg = zh;
+      var ecl = 23.4393 - 3.563e-7 * d;
+      var ye = yg * Math.cos(ecl * RAD) - zg * Math.sin(ecl * RAD);
+      var ze = yg * Math.sin(ecl * RAD) + zg * Math.cos(ecl * RAD);
+      return {
+        ra: norm360(Math.atan2(ye, xg) * DEG) / 15,
+        dec: Math.atan2(ze, Math.hypot(xg, ye)) * DEG
+      };
+    }
+
+    /* ---------- 赤道座標 → 高度・方位角 ---------- */
+    function gmstHours(date) {
+      var jd = julian(date);
+      var T = (jd - 2451545.0) / 36525;
+      var g = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T - T * T * T / 38710000;
+      return norm360(g) / 15;
+    }
+    function altAz(raH, decDeg, date, lat, lon) {
+      var lst = gmstHours(date) + lon / 15;
+      var ha = (lst - raH) * 15;
+      ha = ((ha + 180) % 360 + 360) % 360 - 180;
+      var har = ha * RAD, decr = decDeg * RAD, latr = lat * RAD;
+      var alt = Math.asin(Math.sin(decr) * Math.sin(latr) + Math.cos(decr) * Math.cos(latr) * Math.cos(har));
+      var az = Math.atan2(Math.sin(har), Math.cos(har) * Math.sin(latr) - Math.tan(decr) * Math.cos(latr));
+      return { alt: alt * DEG, az: norm360(az * DEG + 180) };
+    }
+    function sunAltAz(date, lat, lon) { var s = sunData(date); return altAz(s.ra, s.dec, date, lat, lon); }
+    function moonAltAz(date, lat, lon) { var m = moonData(date); return altAz(m.ra, m.dec, date, lat, lon); }
+
+    /* ---------- 出没・南中の探索 ---------- */
+    function dayStart(date) { var p = jstParts(date); return new Date(Date.UTC(p.y, p.mo - 1, p.d) - 9 * 3600000); }
+    function findCrossing(altFn, start, threshold, rising) {
+      var prevT = 0, prevA = altFn(new Date(start.getTime()));
+      for (var m = 2; m <= 1440; m += 2) {
+        var a = altFn(new Date(start.getTime() + m * 60000));
+        var crossed = rising ? (prevA < threshold && a >= threshold) : (prevA >= threshold && a < threshold);
+        if (crossed) {
+          var lo = prevT, hi = m;
+          for (var k = 0; k < 24; k++) {
+            var mid = (lo + hi) / 2;
+            var am = altFn(new Date(start.getTime() + mid * 60000));
+            if (rising ? am < threshold : am >= threshold) lo = mid; else hi = mid;
+          }
+          return new Date(start.getTime() + ((lo + hi) / 2) * 60000);
+        }
+        prevT = m; prevA = a;
+      }
+      return null;
+    }
+    function findCulmination(altFn, start) {
+      var bestM = 0, bestA = -999;
+      for (var m = 0; m <= 1440; m += 4) {
+        var a = altFn(new Date(start.getTime() + m * 60000));
+        if (a > bestA) { bestA = a; bestM = m; }
+      }
+      var lo = Math.max(0, bestM - 4), hi = Math.min(1440, bestM + 4);
+      for (var k = 0; k < 20; k++) {
+        var m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+        if (altFn(new Date(start.getTime() + m1 * 60000)) < altFn(new Date(start.getTime() + m2 * 60000))) lo = m1; else hi = m2;
+      }
+      var t = new Date(start.getTime() + ((lo + hi) / 2) * 60000);
+      return { time: t, alt: altFn(t) };
+    }
+
+    /* ---------- 表示ヘルパー ---------- */
+    var DIRS16 = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
+    function dirName(az) { return DIRS16[Math.round(az / 22.5) % 16]; }
+    function fmtTime(date) {
+      if (!date) return "―";
+      var p = jstParts(date);
+      return p.h + ":" + (p.mi < 10 ? "0" : "") + p.mi;
+    }
+    /* 時刻は常に日本標準時（JST）で扱う */
+    function jstParts(date) {
+      var t = new Date(date.getTime() + 9 * 3600000);
+      return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes() };
+    }
+    function hourOf(date) { var p = jstParts(date); return p.h + p.mi / 60; }
+    function fmtDeg(x, digits) { return x.toFixed(digits === undefined ? 1 : digits) + "°"; }
+    function moonPhaseName(age, illum) {
+      if (age < 1.2 || age > 28.6) return "新月";
+      if (age < 6.0) return "三日月〜夕月";
+      if (age < 8.6) return "上弦の月";
+      if (age < 13.6) return "十三夜へ満ちゆく月";
+      if (age < 16.4) return "満月";
+      if (age < 21.2) return "居待月〜寝待月";
+      if (age < 24.0) return "下弦の月";
+      return "有明月";
+    }
+    function statusOf(alt) {
+      if (alt >= 20) return { cls: "good", label: "よく見える" };
+      if (alt >= 0) return { cls: "warn", label: "低空に見える" };
+      return { cls: "bad", label: "地平線の下" };
+    }
+
+    /* ---------- 状態と入力 ---------- */
+    var els = {
+      preset: $("preset"), lat: $("lat"), lon: $("lon"),
+      date: $("date"), time: $("time")
+    };
+    /* 全体の時刻（分）：一番上のスライダーを廃止したため、時刻はこの変数で保持し、
+       上部の「時刻」欄と各項目の時刻バー（連動時）が読み書きする */
+    var globalMinsValue = 720;
+    function selectedDateTime() {
+      var dv = els.date.value, tv = els.time.value;
+      var now = new Date();
+      if (!dv) return now;
+      var dp = dv.split("-");
+      var np = jstParts(now);
+      var tp = tv ? tv.split(":") : [np.h, np.mi];
+      return new Date(Date.UTC(+dp[0], +dp[1] - 1, +dp[2], +tp[0], +tp[1]) - 9 * 3600000);
+    }
+    function getLatLon() {
+      var lat = parseFloat(els.lat.value), lon = parseFloat(els.lon.value);
+      if (isNaN(lat)) lat = 35.1815;
+      if (isNaN(lon)) lon = 136.9066;
+      lat = Math.max(-89.9, Math.min(89.9, lat));
+      lon = Math.max(-180, Math.min(180, lon));
+      return { lat: lat, lon: lon };
+    }
+    function setDateTimeInputs(dt) {
+      function p2(n) { return (n < 10 ? "0" : "") + n; }
+      var p = jstParts(dt);
+      els.date.value = p.y + "-" + p2(p.mo) + "-" + p2(p.d);
+      els.time.value = p2(p.h) + ":" + p2(p.mi);
+      globalMinsValue = p.h * 60 + p.mi;
+    }
+
+    /* ---------- 高度グラフの座標変換 ---------- */
+    function chartX(hour) { return 44 + (hour / 24) * 586; }
+    function chartY(alt) { return 12 + ((90 - alt) / 110) * 208; } /* -20°〜90° */
+
+    /* ---------- その日の計算結果のキャッシュ ----------
+       日の出・日の入り・南中・月の出入り・太陽の軌跡・今夜の見頃は
+       「その日と場所で固定」の値なので、1回だけ計算して使い回す。
+       再生中は現在時刻の位置だけを計算すればよくなり、1コマあたりの
+       処理が軽くなってカクつきがなくなる。 */
+    var dayCache = null;
+    function getDayCache(lat, lon) {
+      var anyDt = dateTimeFor("dome");
+      var p = jstParts(anyDt);
+      var key = p.y + "-" + p.mo + "-" + p.d + "|" + lat.toFixed(4) + "|" + lon.toFixed(4);
+      if (dayCache && dayCache.key === key) return dayCache;
+      var start = dayStart(anyDt);
+      var sunFn = function (t) { return sunAltAz(t, lat, lon).alt; };
+      var moonFn = function (t) { return moonAltAz(t, lat, lon).alt; };
+      var rise = findCrossing(sunFn, start, -0.833, true);
+      var set = findCrossing(sunFn, start, -0.833, false);
+      /* 太陽の1日の位置（10分ごと） */
+      var sunPath = [];
+      for (var m = 0; m <= 1440; m += 10) {
+        sunPath.push(sunAltAz(new Date(start.getTime() + m * 60000), lat, lon));
+      }
+      /* 空の図の軌跡 */
+      var domePts = [];
+      sunPath.forEach(function (q) {
+        if (q.alt < -18) return;
+        var dp = domePoint(Math.max(q.alt, -18), q.az);
+        domePts.push(dp.x.toFixed(1) + "," + dp.y.toFixed(1));
+      });
+      /* パノラマの太陽の通り道（方位の0/360またぎで分割） */
+      var panoSegs = [], curSeg = [], prevAz = null;
+      sunPath.forEach(function (q) {
+        if (q.alt < -15) { if (curSeg.length > 1) panoSegs.push(curSeg); curSeg = []; prevAz = null; return; }
+        if (prevAz !== null && Math.abs(q.az - prevAz) > 180) { if (curSeg.length > 1) panoSegs.push(curSeg); curSeg = []; }
+        curSeg.push(panoX(q.az).toFixed(1) + "," + panoY(q.alt).toFixed(1));
+        prevAz = q.az;
+      });
+      if (curSeg.length > 1) panoSegs.push(curSeg);
+      /* 高度グラフの軌跡 */
+      var chartPts = [];
+      sunPath.forEach(function (q, idx) {
+        chartPts.push(chartX(idx / 6).toFixed(1) + "," + chartY(Math.max(-20, q.alt)).toFixed(1));
+      });
+      /* 今夜（日の入り〜翌朝の日の出）の見頃：月→惑星の順 */
+      var nightStart = set || new Date(start.getTime() + 18 * 3600000);
+      var nextStart = new Date(start.getTime() + 86400000);
+      var nextRise = findCrossing(sunFn, nextStart, -0.833, true) || new Date(nextStart.getTime() + 6 * 3600000);
+      var bodyFns = [moonFn];
+      PLANETS.forEach(function (pl) {
+        bodyFns.push(function (t) { var q = planetData(pl, t); return altAz(q.ra, q.dec, t, lat, lon).alt; });
+      });
+      var nightBest = bodyFns.map(function (fn) {
+        var best = null;
+        for (var t = nightStart.getTime(); t <= nextRise.getTime(); t += 5 * 60000) {
+          var a = fn(new Date(t));
+          if (!best || a > best.alt) best = { time: new Date(t), alt: a };
+        }
+        return best;
+      });
+      dayCache = {
+        key: key,
+        rise: rise, set: set, culm: findCulmination(sunFn, start),
+        moonRise: findCrossing(moonFn, start, 0.125, true),
+        moonSet: findCrossing(moonFn, start, 0.125, false),
+        domePts: domePts.length > 1 ? domePts.join(" ") : "",
+        panoSegs: panoSegs,
+        chartPts: chartPts.join(" "),
+        nightBest: nightBest
+      };
+      return dayCache;
+    }
+
+    /* ---------- 描画：空の図 ---------- */
+    var SVGNS = "http://www.w3.org/2000/svg";
+    function domePoint(alt, az) {
+      var r = Math.min(180, Math.max(0, (90 - alt) / 90) * 180);
+      var a = az * RAD;
+      return { x: 200 + r * Math.sin(a), y: 200 - r * Math.cos(a), below: alt < 0 };
+    }
+    function renderDome(dt, lat, lon) {
+      var g = $("domeDyn");
+      while (g.firstChild) g.removeChild(g.firstChild);
+      /* 太陽の軌跡（その日のキャッシュから） */
+      var pts = getDayCache(lat, lon).domePts;
+      if (pts) {
+        var pl = document.createElementNS(SVGNS, "polyline");
+        pl.setAttribute("points", pts);
+        pl.setAttribute("fill", "none");
+        pl.setAttribute("stroke", "var(--sun)");
+        pl.setAttribute("stroke-width", "2.5");
+        pl.setAttribute("opacity", "0.75");
+        g.appendChild(pl);
+      }
+      function marker(alt, az, radius, fill, label, labelColor) {
+        var p = domePoint(alt, az);
+        var c = document.createElementNS(SVGNS, "circle");
+        c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", radius);
+        c.setAttribute("fill", fill);
+        if (p.below) c.setAttribute("opacity", "0.35");
+        g.appendChild(c);
+        if (label) {
+          var tx = document.createElementNS(SVGNS, "text");
+          var flip = p.x > 320;
+          tx.setAttribute("x", flip ? p.x - radius - 3 : p.x + radius + 3); tx.setAttribute("y", p.y + 4);
+          if (flip) tx.setAttribute("text-anchor", "end");
+          tx.setAttribute("font-size", "11.5"); tx.setAttribute("font-weight", "700");
+          tx.setAttribute("fill", labelColor || "var(--ink)");
+          if (p.below) tx.setAttribute("opacity", "0.4");
+          tx.textContent = label;
+          g.appendChild(tx);
+        }
+      }
+      /* 惑星・月・太陽（太陽を最後＝最前面） */
+      for (var i = 0; i < PLANETS.length; i++) {
+        var pd = planetData(PLANETS[i], dt);
+        var pa = altAz(pd.ra, pd.dec, dt, lat, lon);
+        marker(pa.alt, pa.az, 4.5, "var(--blue)", PLANETS[i].name, "var(--blue)");
+      }
+      var md = moonData(dt);
+      var ma = altAz(md.ra, md.dec, dt, lat, lon);
+      marker(ma.alt, ma.az, 7, "#c8ccd4", "月", "var(--ink)");
+      var sa = sunAltAz(dt, lat, lon);
+      var sp = domePoint(sa.alt, sa.az);
+      var glow = document.createElementNS(SVGNS, "circle");
+      glow.setAttribute("cx", sp.x); glow.setAttribute("cy", sp.y); glow.setAttribute("r", 17);
+      glow.setAttribute("fill", "var(--sun)"); glow.setAttribute("opacity", sa.alt < 0 ? 0.08 : 0.25);
+      g.appendChild(glow);
+      marker(sa.alt, sa.az, 9, "var(--sun)", null);
+    }
+
+    /* ---------- 描画：高度グラフ ---------- */
+    function renderPathChart(dt, lat, lon) {
+      var svg = $("pathChart");
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      var W = 640, H = 250, L = 44, R = 10, T = 12, B = 30;
+      var iw = W - L - R, ih = H - T - B;
+      var X = chartX, Y = chartY;
+      function el(tag, attrs) {
+        var e = document.createElementNS(SVGNS, tag);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        svg.appendChild(e); return e;
+      }
+      /* 夜の帯（日の出前・日の入り後）: 太陽高度<0 の区間を大まかに塗る */
+      var cache = getDayCache(lat, lon);
+      var sunFn = function (t) { return sunAltAz(t, lat, lon).alt; };
+      var rise = cache.rise;
+      var set = cache.set;
+      if (rise) el("rect", { x: L, y: T, width: Math.max(0, X(hourOf(rise)) - L), height: ih, fill: "var(--night-band)" });
+      if (set) { var sx = X(hourOf(set)); el("rect", { x: sx, y: T, width: Math.max(0, L + iw - sx), height: ih, fill: "var(--night-band)" }); }
+      /* グリッド */
+      [0, 30, 60, 90].forEach(function (a) {
+        el("line", { x1: L, y1: Y(a), x2: L + iw, y2: Y(a), stroke: "var(--line)", "stroke-width": 1 });
+        var t = el("text", { x: L - 6, y: Y(a) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" });
+        t.textContent = a + "°";
+      });
+      var hz = el("line", { x1: L, y1: Y(0), x2: L + iw, y2: Y(0), stroke: "var(--muted)", "stroke-width": 1.4 });
+      var hzt = el("text", { x: L + iw - 2, y: Y(0) - 5, "text-anchor": "end", "font-size": 10.5, fill: "var(--muted)" });
+      hzt.textContent = "地平線";
+      for (var h = 0; h <= 24; h += 3) {
+        var t2 = el("text", { x: X(h), y: H - 8, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" });
+        t2.textContent = h + "時";
+      }
+      /* 軌跡（その日のキャッシュから） */
+      el("polyline", { points: cache.chartPts, fill: "none", stroke: "var(--sun)", "stroke-width": 2.5 });
+      /* 選択時刻 */
+      var curH = hourOf(dt);
+      var curAlt = sunFn(dt);
+      el("line", { x1: X(curH), y1: T, x2: X(curH), y2: T + ih, stroke: "var(--accent)", "stroke-width": 1.6, "stroke-dasharray": "5 3" });
+      el("circle", { cx: X(curH), cy: Y(Math.max(-20, curAlt)), r: 5.5, fill: "var(--sun)", stroke: "var(--surface)", "stroke-width": 2 });
+    }
+
+    /* ---------- 描画：地上からの360°パノラマ ---------- */
+    var PANO_FOV = 140;               /* 一度に見える方位の幅（°） */
+    var PANO_W = 420;                 /* ビューの横幅（単位：3単位=1°） */
+    var panoCenterAz = 180;           /* 視線の中心方位（初期は南） */
+    var lastSunAz = 180;
+    var panoFollowSun = false;        /* 太陽追尾モード（再生中も太陽を中央に保つ） */
+    function panoX(az) { return az * 3; }
+    function panoY(alt) { return 202 - Math.max(-20, Math.min(95, alt)) * 2; }
+    function setPanoView() {
+      var svg = $("panoSvg");
+      var x = panoCenterAz * 3 - PANO_W / 2;
+      svg.setAttribute("viewBox", x + " 0 " + PANO_W + " 300");
+      var label = dirName(panoCenterAz) + "（" + Math.round(panoCenterAz) + "°）";
+      $("panoHud").textContent = label;
+      $("panoNow").textContent = label;
+    }
+    function renderPanorama(dt, lat, lon) {
+      var offsets = [-1080, 0, 1080];
+      var traj = $("panoTraj"), mark = $("panoMarkers"), lab = $("panoLabels");
+      while (traj.firstChild) traj.removeChild(traj.firstChild);
+      while (mark.firstChild) mark.removeChild(mark.firstChild);
+      while (lab.firstChild) lab.removeChild(lab.firstChild);
+      function mk(parent, tag, attrs) {
+        var e = document.createElementNS(SVGNS, tag);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        parent.appendChild(e); return e;
+      }
+      /* 高度グリッド（30°・60°） */
+      [30, 60].forEach(function (a) {
+        mk(traj, "line", { x1: -1080, y1: panoY(a), x2: 2160, y2: panoY(a), stroke: "var(--pano-line)", "stroke-width": 0.8, "stroke-dasharray": "3 5", opacity: 0.6 });
+      });
+      /* 太陽の通り道（その日のキャッシュから） */
+      var segments = getDayCache(lat, lon).panoSegs;
+      offsets.forEach(function (off) {
+        segments.forEach(function (seg) {
+          var pts = seg.map(function (s) {
+            var xy = s.split(","); return (parseFloat(xy[0]) + off).toFixed(1) + "," + xy[1];
+          });
+          mk(traj, "polyline", { points: pts.join(" "), fill: "none", stroke: "var(--sun)", "stroke-width": 2.5, opacity: 0.75 });
+        });
+      });
+      /* 天体マーカー */
+      function pmarker(alt, az, radius, fill, label, labelColor, glowR) {
+        offsets.forEach(function (off) {
+          var x = panoX(az) + off, y = panoY(alt), below = alt < 0;
+          if (glowR) mk(mark, "circle", { cx: x, cy: y, r: glowR, fill: fill, opacity: below ? 0.06 : 0.25 });
+          mk(mark, "circle", { cx: x, cy: y, r: radius, fill: fill, opacity: below ? 0.35 : 1 });
+          if (label) {
+            var tx = mk(mark, "text", { x: x + radius + 4, y: y + 4, "font-size": 12, "font-weight": 700, fill: labelColor || "var(--ink)", opacity: below ? 0.4 : 1 });
+            tx.textContent = label;
+          }
+        });
+      }
+      for (var i = 0; i < PLANETS.length; i++) {
+        var pd = planetData(PLANETS[i], dt);
+        var pa = altAz(pd.ra, pd.dec, dt, lat, lon);
+        pmarker(pa.alt, pa.az, 4.5, "var(--blue)", PLANETS[i].name, "var(--blue)", 0);
+      }
+      var md2 = moonData(dt);
+      var ma2 = altAz(md2.ra, md2.dec, dt, lat, lon);
+      pmarker(ma2.alt, ma2.az, 7, "#c8ccd4", "月", "var(--ink)", 0);
+      var sa2 = sunAltAz(dt, lat, lon);
+      lastSunAz = sa2.az;
+      /* 追尾中は、描画のたびに視線の中心を太陽の方位に合わせ直す（再生中も追い続ける） */
+      if (panoFollowSun) panoCenterAz = norm360(sa2.az);
+      pmarker(sa2.alt, sa2.az, 9, "var(--sun)", "太陽", "var(--accent-ink)", 17);
+      /* 夜の暗さ（太陽高度で調整） */
+      var night = sa2.alt >= 0 ? 0 : Math.min(0.5, (-sa2.alt / 18) * 0.5);
+      $("panoNight").setAttribute("opacity", night.toFixed(2));
+      /* 方位ラベル（45°ごと×3周分） */
+      var dirs = [[0, "北"], [45, "北東"], [90, "東"], [135, "南東"], [180, "南"], [225, "南西"], [270, "西"], [315, "北西"]];
+      offsets.forEach(function (off) {
+        dirs.forEach(function (dr) {
+          var x = panoX(dr[0]) + off;
+          var big = dr[0] % 90 === 0;
+          var tx = mk(lab, "text", { x: x, y: 26, "text-anchor": "middle", "font-size": big ? 16 : 12.5, "font-weight": 700, fill: "var(--pano-text)" });
+          tx.textContent = dr[1];
+          mk(lab, "line", { x1: x, y1: 196, x2: x, y2: 208, stroke: "var(--pano-line)", "stroke-width": 1.5 });
+        });
+        [30, 60].forEach(function (a) {
+          var tx2 = mk(lab, "text", { x: off + 4, y: panoY(a) - 4, "font-size": 10.5, fill: "var(--pano-text)", opacity: 0.8 });
+          tx2.textContent = "高度" + a + "°";
+        });
+      });
+      setPanoView();
+    }
+
+    /* パノラマの操作（ドラッグ／スワイプ／キー／ボタン） */
+    (function () {
+      var vp = $("panoViewport");
+      var sunBtn = $("panoSunBtn");
+      function syncSunBtn() {
+        sunBtn.setAttribute("aria-pressed", panoFollowSun ? "true" : "false");
+        sunBtn.textContent = panoFollowSun ? "太陽を追尾中" : "太陽の方向を向く";
+      }
+      function stopFollow() {
+        if (!panoFollowSun) return;
+        panoFollowSun = false;
+        syncSunBtn();
+      }
+      var dragging = false, startX = 0, startAz = 180;
+      vp.addEventListener("pointerdown", function (ev) {
+        stopFollow();
+        dragging = true; startX = ev.clientX; startAz = panoCenterAz;
+        vp.classList.add("dragging");
+        if (vp.setPointerCapture) { try { vp.setPointerCapture(ev.pointerId); } catch (e) {} }
+      });
+      vp.addEventListener("pointermove", function (ev) {
+        if (!dragging) return;
+        var w = vp.getBoundingClientRect().width || 1;
+        var dAz = (ev.clientX - startX) / w * PANO_FOV;
+        panoCenterAz = norm360(startAz - dAz);
+        setPanoView();
+      });
+      function endDrag() { dragging = false; vp.classList.remove("dragging"); }
+      vp.addEventListener("pointerup", endDrag);
+      vp.addEventListener("pointercancel", endDrag);
+      vp.addEventListener("keydown", function (ev) {
+        var step = ev.shiftKey ? 30 : 10;
+        if (ev.key === "ArrowLeft") { stopFollow(); panoCenterAz = norm360(panoCenterAz - step); setPanoView(); ev.preventDefault(); }
+        if (ev.key === "ArrowRight") { stopFollow(); panoCenterAz = norm360(panoCenterAz + step); setPanoView(); ev.preventDefault(); }
+      });
+      var btns = document.querySelectorAll(".pano-controls button[data-az]");
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].addEventListener("click", function () {
+          stopFollow();
+          panoCenterAz = parseFloat(this.getAttribute("data-az"));
+          setPanoView();
+        });
+      }
+      sunBtn.addEventListener("click", function () {
+        panoFollowSun = !panoFollowSun;
+        if (panoFollowSun) {
+          /* 押した瞬間に太陽へ向き、以後は描画のたびに追い続ける */
+          panoCenterAz = norm360(lastSunAz);
+          setPanoView();
+        }
+        syncSunBtn();
+      });
+    })();
+
+    /* ---------- 連動／独立の状態 ---------- */
+    var SECTION_IDS = ["dome", "sun", "pano", "path", "moon"];
+    var sectionState = {
+      dome: { solo: false, mins: 720, timer: null },
+      sun: { solo: false, mins: 720, timer: null },
+      pano: { solo: false, mins: 720, timer: null },
+      path: { solo: false, mins: 720, timer: null },
+      moon: { solo: false, mins: 720, timer: null }
+    };
+    var playTimer = null; /* 全体（連動）再生用タイマー */
+
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    function fmtMins(mins) { return p2(Math.floor(mins / 60)) + ":" + p2(mins % 60); }
+    function globalMins() { return globalMinsValue; }
+    function minsFor(id) {
+      var st = sectionState[id];
+      return st && st.solo ? st.mins : globalMins();
+    }
+    function dateTimeFor(id) {
+      var dv = els.date.value;
+      var y, mo, d;
+      if (dv) { var dp = dv.split("-"); y = +dp[0]; mo = +dp[1]; d = +dp[2]; }
+      else { var np = jstParts(new Date()); y = np.y; mo = np.mo; d = np.d; }
+      return new Date(Date.UTC(y, mo - 1, d, 0, minsFor(id)) - 9 * 3600000);
+    }
+    function isPlaying(id) {
+      if (id && sectionState[id].solo) return !!sectionState[id].timer;
+      return !!playTimer;
+    }
+    function parseTimeInput(v) {
+      if (!v) return null;
+      var tp = v.split(":");
+      if (tp.length !== 2) return null;
+      var h = parseInt(tp[0], 10), mi = parseInt(tp[1], 10);
+      if (isNaN(h) || isNaN(mi)) return null;
+      return ((h % 24) * 60 + mi) % 1440;
+    }
+    /* すべての時刻バー（各項目）の表示を現在の状態にそろえる。
+       入力中の欄は上書きしない（入力途中の値が再生で消えないように） */
+    function syncTimebars() {
+      var bars = document.querySelectorAll(".timebar");
+      for (var bi = 0; bi < bars.length; bi++) {
+        var bar = bars[bi];
+        var id = bar.getAttribute("data-section");
+        if (!id || !sectionState[id]) continue;
+        var st = sectionState[id];
+        var mins = minsFor(id);
+        var sl = bar.querySelector(".tb-slider");
+        var nw = bar.querySelector(".tb-now");
+        var md = bar.querySelector(".tb-mode");
+        var tx = bar.querySelector(".tb-state");
+        var pl = bar.querySelector(".tb-play");
+        if (sl) sl.value = mins;
+        if (nw && document.activeElement !== nw) nw.value = fmtMins(mins);
+        bar.classList.toggle("solo", st.solo);
+        if (md) {
+          md.textContent = st.solo ? "この項目だけ独立中" : "全体と連動中";
+          md.setAttribute("aria-pressed", st.solo ? "true" : "false");
+        }
+        if (tx) tx.textContent = st.solo ? "独立：この項目だけの時刻" : "全体と同じ時刻";
+        if (pl) pl.textContent = isPlaying(id) ? "⏸ 停止" : "▶ 1日を再生";
+      }
+    }
+
+    /* ---------- 描画：太陽パネル ---------- */
+    function renderSun(dt, lat, lon) {
+      var sa = sunAltAz(dt, lat, lon);
+      $("sunAlt").textContent = fmtDeg(sa.alt);
+      $("sunAz").textContent = fmtDeg(sa.az, 0);
+      $("sunDir").textContent = dirName(sa.az);
+      var chip = $("sunState");
+      var cache = getDayCache(lat, lon);
+      var rise = cache.rise;
+      var set = cache.set;
+      var culm = cache.culm;
+      if (sa.alt >= -0.833) { chip.textContent = "昼間（太陽は地平線の上）"; chip.className = "state-chip day"; }
+      else if (sa.alt >= -6) { chip.textContent = "薄明（市民薄明）"; chip.className = "state-chip"; }
+      else if (sa.alt >= -12) { chip.textContent = "薄明（航海薄明）"; chip.className = "state-chip"; }
+      else if (sa.alt >= -18) { chip.textContent = "薄明（天文薄明）"; chip.className = "state-chip night"; }
+      else { chip.textContent = "夜"; chip.className = "state-chip night"; }
+      if (sa.alt >= -0.833) {
+        $("sunDirText").innerHTML = "太陽は <strong>" + dirName(sa.az) + "</strong> の空にあります。日差しは " + dirName(sa.az) + " から差し込み、影は反対の <strong>" + dirName(sa.az + 180) + "</strong> へ伸びます。";
+      } else {
+        $("sunDirText").innerHTML = "いま太陽は地平線の下です。" + (rise && dt < rise ? "日の出は " + fmtTime(rise) + "（" + dirName(sunAltAz(rise, lat, lon).az) + "の方角から昇ります）。" : set ? "日の入りは " + fmtTime(set) + " でした。" : "");
+      }
+      $("sunrise").textContent = rise ? fmtTime(rise) : "（この日は昇りません）";
+      $("sunset").textContent = set ? fmtTime(set) : "（この日は沈みません）";
+      $("culm").textContent = fmtTime(culm.time) + "（高度 " + culm.alt.toFixed(1) + "°）";
+      if (rise && set && set > rise) {
+        var mins = Math.round((set - rise) / 60000);
+        $("dayLen").textContent = Math.floor(mins / 60) + "時間" + (mins % 60) + "分";
+      } else { $("dayLen").textContent = "―"; }
+      $("compassArrows").setAttribute("transform", "rotate(" + sa.az + " 64 64)");
+      $("compassArrows").setAttribute("opacity", sa.alt >= -0.833 ? "1" : "0.3");
+    }
+
+    /* ---------- 描画：月と惑星パネル ---------- */
+    function renderMoon(dt, lat, lon) {
+      var cache = getDayCache(lat, lon);
+      var md = moonData(dt);
+      var ma = altAz(md.ra, md.dec, dt, lat, lon);
+      var moonFn = function (t) { return moonAltAz(t, lat, lon).alt; };
+      var mrise = cache.moonRise;
+      var mset = cache.moonSet;
+      $("moonSummary").innerHTML =
+        "<span>月の形：<b>" + moonPhaseName(md.age, md.illum) + "</b></span>" +
+        "<span>月齢：<b>" + md.age.toFixed(1) + "</b></span>" +
+        "<span>輝面比：<b>" + Math.round(md.illum * 100) + "%</b></span>" +
+        "<span>月の出：<b>" + (mrise ? fmtTime(mrise) : "なし") + "</b></span>" +
+        "<span>月の入り：<b>" + (mset ? fmtTime(mset) : "なし") + "</b></span>";
+      var bodies = [{ name: "月", fn: moonFn, cur: ma }];
+      for (var i = 0; i < PLANETS.length; i++) {
+        (function (pl) {
+          var pd = planetData(pl, dt);
+          bodies.push({
+            name: pl.name,
+            fn: function (t) { var q = planetData(pl, t); return altAz(q.ra, q.dec, t, lat, lon).alt; },
+            cur: altAz(pd.ra, pd.dec, dt, lat, lon)
+          });
+        })(PLANETS[i]);
+      }
+      var list = $("objList");
+      list.innerHTML = "";
+      bodies.forEach(function (b, bi) {
+        var st = statusOf(b.cur.alt);
+        var best = cache.nightBest[bi];
+        var row = document.createElement("div");
+        row.className = "obj-row";
+        var bestTxt = best && best.alt > 0 ? fmtTime(best.time) + "ごろ・高度 <b class='d-best'>" + best.alt.toFixed(0) + "°</b>" : "今夜は地平線の上に出ません";
+        row.innerHTML =
+          "<span class='obj-name'>" + b.name + "</span>" +
+          "<span class='obj-vals'>高度 <b class='d-alt'>" + b.cur.alt.toFixed(1) + "°</b> ／ 方位 <b class='d-az'>" + b.cur.az.toFixed(0) + "°（" + dirName(b.cur.az) + "）</b> ／ 見頃：" + bestTxt + "</span>" +
+          "<span class='badge " + st.cls + "'>" + st.label + "</span>";
+        list.appendChild(row);
+      });
+    }
+
+    /* ---------- 項目ごとの描画と全体更新 ---------- */
+    function renderSection(id) {
+      var ll = getLatLon();
+      var dt = dateTimeFor(id);
+      if (id === "dome") renderDome(dt, ll.lat, ll.lon);
+      else if (id === "sun") renderSun(dt, ll.lat, ll.lon);
+      else if (id === "pano") renderPanorama(dt, ll.lat, ll.lon);
+      else if (id === "path") renderPathChart(dt, ll.lat, ll.lon);
+      else if (id === "moon") renderMoon(dt, ll.lat, ll.lon);
+      syncTimebars();
+    }
+    function update() {
+      for (var i = 0; i < SECTION_IDS.length; i++) renderSection(SECTION_IDS[i]);
+    }
+
+    /* ---------- 再生（連動＝全体／独立＝その項目だけ） ---------- */
+    function stopSolo(id) {
+      var st = sectionState[id];
+      if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    }
+    function stopPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      syncTimebars();
+    }
+    function togglePlayFor(id) {
+      if (id && sectionState[id].solo) {
+        var st = sectionState[id];
+        if (st.timer) { stopSolo(id); syncTimebars(); return; }
+        st.timer = setInterval(function () {
+          st.mins = (st.mins + 4) % 1440;
+          renderSection(id);
+        }, 70);
+        syncTimebars();
+        return;
+      }
+      if (playTimer) { stopPlay(); return; }
+      playTimer = setInterval(function () {
+        var mins = (globalMins() + 4) % 1440;
+        globalMinsValue = mins;
+        els.time.value = fmtMins(mins);
+        update();
+      }, 70);
+      syncTimebars();
+    }
+
+    /* ---------- イベント ---------- */
+    els.preset.addEventListener("change", function () {
+      if (els.preset.value !== "custom") {
+        var p = els.preset.value.split(",");
+        els.lat.value = p[0]; els.lon.value = p[1];
+      }
+      update();
+    });
+    [els.lat, els.lon].forEach(function (inp) {
+      inp.addEventListener("change", function () { els.preset.value = "custom"; update(); });
+    });
+    els.date.addEventListener("change", update);
+    els.time.addEventListener("change", function () {
+      var tp = els.time.value.split(":");
+      if (tp.length === 2) globalMinsValue = (+tp[0]) * 60 + (+tp[1]);
+      update();
+    });
+    /* 各項目の時刻バー：連動中は全体を、独立中はその項目だけを動かす */
+    var timebars = document.querySelectorAll(".timebar");
+    timebars.forEach(function (bar) {
+      var id = bar.getAttribute("data-section");
+      if (!id || !sectionState[id]) return;
+      var sl = bar.querySelector(".tb-slider");
+      sl.addEventListener("input", function () {
+        var mins = +sl.value;
+        if (sectionState[id].solo) {
+          sectionState[id].mins = mins;
+          renderSection(id);
+        } else {
+          globalMinsValue = mins;
+          els.time.value = fmtMins(mins);
+          update();
+        }
+      });
+      /* 各項目の時刻欄：直接入力して時刻を変えられる（連動中は全体、独立中はその項目だけ） */
+      var nw = bar.querySelector(".tb-now");
+      if (nw) {
+        nw.addEventListener("change", function () {
+          var mins = parseTimeInput(nw.value);
+          if (mins === null) { syncTimebars(); return; }
+          if (sectionState[id].solo) {
+            sectionState[id].mins = mins;
+            renderSection(id);
+          } else {
+            globalMinsValue = mins;
+            els.time.value = fmtMins(mins);
+            update();
+          }
+        });
+      }
+      bar.querySelector(".tb-play").addEventListener("click", function () { togglePlayFor(id); });
+      bar.querySelector(".tb-mode").addEventListener("click", function () {
+        var st = sectionState[id];
+        if (st.solo) {
+          /* 連動に戻す：その項目の独立再生を止めて全体の時刻にそろえる */
+          st.solo = false;
+          stopSolo(id);
+        } else {
+          /* 独立させる：いまの全体の時刻をその項目の時刻として引き継ぐ */
+          st.solo = true;
+          st.mins = globalMins();
+        }
+        renderSection(id);
+      });
+    });
+    $("nowBtn").addEventListener("click", function () { stopPlay(); setDateTimeInputs(new Date()); update(); });
+    $("geoBtn").addEventListener("click", function () {
+      var msg = $("geoMsg");
+      if (!navigator.geolocation) { msg.hidden = false; msg.textContent = "このブラウザでは現在地取得に対応していません。緯度・経度を直接入力してください。"; return; }
+      msg.hidden = false; msg.textContent = "現在地を取得しています…";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        els.lat.value = pos.coords.latitude.toFixed(4);
+        els.lon.value = pos.coords.longitude.toFixed(4);
+        els.preset.value = "custom";
+        msg.textContent = "現在地をセットしました（緯度 " + els.lat.value + " / 経度 " + els.lon.value + "）。";
+        update();
+      }, function () {
+        msg.textContent = "現在地を取得できませんでした。緯度・経度を直接入力してください。";
+      }, { timeout: 10000 });
+    });
+    /* ---------- 項目の並び替えと表示切り替え ----------
+       「並べ替え」タブを開いた先のパネルから、各項目の並び替えと表示／非表示を切り替える。
+       並び順は #sections（flex）の order で制御し、非表示は hidden 属性で切り替える */
+    var SECTION_META = [
+      { id: "dome", name: "空の図" },
+      { id: "sun", name: "太陽" },
+      { id: "pano", name: "地上からの眺め" },
+      { id: "path", name: "太陽の軌跡" },
+      { id: "moon", name: "月と惑星" }
+    ];
+    var sectionOrder = SECTION_META.map(function (m) { return m.id; });
+    var sectionVisible = {};
+    SECTION_META.forEach(function (m) { sectionVisible[m.id] = true; });
+    var sectionEls = {};
+    document.querySelectorAll("#sections > [data-sec]").forEach(function (el) {
+      sectionEls[el.getAttribute("data-sec")] = el;
+    });
+    function sectionName(id) {
+      for (var i = 0; i < SECTION_META.length; i++) if (SECTION_META[i].id === id) return SECTION_META[i].name;
+      return id;
+    }
+    function applyLayout() {
+      sectionOrder.forEach(function (id, idx) {
+        var el = sectionEls[id];
+        if (!el) return;
+        el.style.order = idx;
+        el.hidden = !sectionVisible[id];
+      });
+      buildLayoutList();
+    }
+    /* ---------- 並べ替えタブ：普段はタブだけを表示し、押すとパネルが開く ---------- */
+    var sortShell = $("sortShell");
+    var sortTab = $("sortTab");
+    var sortPanel = $("sortPanel");
+    function setSortOpen(open) {
+      sortPanel.hidden = !open;
+      sortShell.classList.toggle("open", open);
+      sortTab.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    sortTab.addEventListener("click", function () {
+      setSortOpen(sortPanel.hidden);
+    });
+
+    /* ---------- 項目の並び替え（長押しドラッグ） ----------
+       行を約0.4秒長押しするとドラッグ状態になり、そのまま上下に動かして
+       離すと並び順が確定する。「↑ 上へ／↓ 下へ」ボタンは廃止した。
+       キーボードでは、つまみにフォーカスして ↑／↓ キーでも移動できる */
+    var LONG_PRESS_MS = 380;
+    var dragState = null;
+    function buildLayoutList() {
+      var list = $("layoutList");
+      if (!list) return;
+      list.innerHTML = "";
+      sectionOrder.forEach(function (id) {
+        var row = document.createElement("li");
+        row.className = "layout-row" + (sectionVisible[id] ? "" : " off");
+        row.setAttribute("data-id", id);
+        var handle = document.createElement("span");
+        handle.className = "layout-handle";
+        handle.textContent = "⋮⋮";
+        handle.setAttribute("tabindex", "0");
+        handle.setAttribute("role", "button");
+        handle.setAttribute("aria-label", sectionName(id) + "を並べ替える（長押ししてドラッグ、または上下キーで移動）");
+        handle.addEventListener("keydown", function (ev) {
+          if (ev.key === "ArrowUp") { ev.preventDefault(); moveSection(id, -1); }
+          if (ev.key === "ArrowDown") { ev.preventDefault(); moveSection(id, 1); }
+        });
+        row.appendChild(handle);
+        var name = document.createElement("span");
+        name.className = "layout-name";
+        name.textContent = sectionName(id);
+        row.appendChild(name);
+        var vis = document.createElement("button");
+        vis.type = "button";
+        vis.className = "layout-vis";
+        vis.textContent = sectionVisible[id] ? "非表示" : "表示";
+        vis.setAttribute("aria-pressed", sectionVisible[id] ? "true" : "false");
+        vis.setAttribute("aria-label", sectionName(id) + (sectionVisible[id] ? "を非表示にする" : "を表示する"));
+        vis.addEventListener("click", function () {
+          sectionVisible[id] = !sectionVisible[id];
+          applyLayout();
+        });
+        row.appendChild(vis);
+        attachLongPressDrag(row, list, id);
+        list.appendChild(row);
+      });
+    }
+    function attachLongPressDrag(row, list, id) {
+      row.addEventListener("contextmenu", function (ev) {
+        if (dragState && dragState.row === row) ev.preventDefault();
+      });
+      row.addEventListener("pointerdown", function (ev) {
+        if (ev.target.closest && ev.target.closest("button")) return;
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        if (dragState) return;
+        var rect = row.getBoundingClientRect();
+        dragState = {
+          row: row, list: list, id: id, active: false,
+          pointerId: ev.pointerId,
+          startY: ev.clientY,
+          grabDY: ev.clientY - rect.top,
+          timer: null
+        };
+        row.classList.add("pressing");
+        try { row.setPointerCapture(ev.pointerId); } catch (e) {}
+        dragState.timer = setTimeout(function () {
+          if (!dragState || dragState.row !== row) return;
+          dragState.active = true;
+          row.classList.remove("pressing");
+          row.classList.add("dragging");
+          if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+        }, LONG_PRESS_MS);
+      });
+      row.addEventListener("pointermove", function (ev) {
+        if (!dragState || dragState.row !== row || ev.pointerId !== dragState.pointerId) return;
+        if (!dragState.active) {
+          /* 長押しが成立する前に大きく動いたら、スクロール等の操作として取り消す */
+          if (Math.abs(ev.clientY - dragState.startY) > 12) endDrag(false);
+          return;
+        }
+        ev.preventDefault();
+        var listRect = list.getBoundingClientRect();
+        function applyTransform() {
+          var visualTop = ev.clientY - dragState.grabDY;
+          var ty = (visualTop - listRect.top) - row.offsetTop;
+          row.style.transform = "translateY(" + ty + "px)";
+        }
+        applyTransform();
+        /* ポインタの位置から挿入先を求め、ドラッグ中の行をDOM上で移動させる。
+           移動後に transform を計算し直すことで、行がポインタからずれない */
+        var pointerInList = ev.clientY - listRect.top;
+        var ref = null;
+        var rows = list.children;
+        for (var i = 0; i < rows.length; i++) {
+          var sib = rows[i];
+          if (sib === row) continue;
+          if (pointerInList < sib.offsetTop + sib.offsetHeight / 2) { ref = sib; break; }
+        }
+        if (ref !== row.nextSibling || ref === null && row.nextSibling !== null) {
+          if (ref) list.insertBefore(row, ref); else list.appendChild(row);
+          applyTransform();
+        }
+      });
+      function finish(ev) {
+        if (!dragState || dragState.row !== row) return;
+        if (ev && ev.pointerId !== undefined && ev.pointerId !== dragState.pointerId) return;
+        endDrag(dragState.active);
+      }
+      row.addEventListener("pointerup", finish);
+      row.addEventListener("pointercancel", finish);
+    }
+    function endDrag(commit) {
+      if (!dragState) return;
+      var st = dragState;
+      dragState = null;
+      if (st.timer) clearTimeout(st.timer);
+      st.row.classList.remove("pressing");
+      st.row.classList.remove("dragging");
+      st.row.style.transform = "";
+      if (commit) {
+        var order = [];
+        var rows = st.list.children;
+        for (var i = 0; i < rows.length; i++) order.push(rows[i].getAttribute("data-id"));
+        if (order.length === sectionOrder.length) sectionOrder = order;
+        applyLayout();
+      } else {
+        buildLayoutList();
+      }
+    }
+    function moveSection(id, dir) {
+      var idx = sectionOrder.indexOf(id);
+      var next = idx + dir;
+      if (idx < 0 || next < 0 || next >= sectionOrder.length) return;
+      sectionOrder.splice(idx, 1);
+      sectionOrder.splice(next, 0, id);
+      applyLayout();
+    }
+    applyLayout();
+
+    setDateTimeInputs(new Date());
+    update();
+    </script>
+  </body>
+</html>
